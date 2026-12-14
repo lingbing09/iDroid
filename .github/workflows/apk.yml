@@ -29,10 +29,9 @@ permissions:
 
 jobs:
   build:
-    runs-on: xcode-27
-    timeout-minutes: 120
+    runs-on: macos-latest
+    timeout-minutes: 360
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       # The library takes the metallibs committed in reims-vgpu's working copy, as a Linux host
       # does, not ones this runner's Xcode compiles: its build script then watches nothing of
       # Xcode's, whose paths and times differ from runner to runner, and a kept target directory
@@ -45,10 +44,20 @@ jobs:
 
       - name: Toolchains
         run: |
+          # This fork has no self-hosted xcode-27 runner: pick the newest Xcode the hosted
+          # runner has, 27.* where there is one.
+          XCODE=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] || XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          [ -n "$XCODE" ]
+          echo "DEVELOPER_DIR=$XCODE/Contents/Developer" >> "$GITHUB_ENV"
+          echo "Using $XCODE"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -d "$ANDROID_HOME/ndk/29.0.14206865" ] || yes | "$SDKMANAGER" "ndk;29.0.14206865" >/dev/null
           echo "ANDROID_NDK=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
           test -d "$ANDROID_HOME/ndk/29.0.14206865"
+          [ -f "$ANDROID_HOME/platforms/android-36/android.jar" ] || yes | "$SDKMANAGER" "platforms;android-36" >/dev/null
           test -f "$ANDROID_HOME/platforms/android-36/android.jar"
-          xcrun --sdk iphoneos --show-sdk-version
+          "$XCODE/Contents/Developer/usr/bin/xcrun" --sdk iphoneos --show-sdk-version
 
       - uses: actions/setup-go@v7
         with:
