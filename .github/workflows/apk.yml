@@ -135,10 +135,16 @@ jobs:
         run: |
           MAC=$(xcrun --sdk macosx --show-sdk-path)
           IOS=$(xcrun --sdk iphoneos --show-sdk-path)
-          F=System/Library/Frameworks/CoreAudio.framework/Headers
-          for h in AudioServerPlugIn.h AudioDriverPlugIn.h CATapDescription.h AudioHardwareTapping.h; do
-            [ -f "$IOS/$F/$h" ] && continue
-            cp "$MAC/$F/$h" "$IOS/$F/$h" 2>/dev/null || sudo cp "$MAC/$F/$h" "$IOS/$F/$h"
+          for FW in CoreAudio CoreAudioTypes; do
+            MACF="$MAC/System/Library/Frameworks/$FW.framework/Headers"
+            IOSF="$IOS/System/Library/Frameworks/$FW.framework/Headers"
+            [ -d "$MACF" ] || continue
+            mkdir -p "$IOSF" 2>/dev/null || sudo mkdir -p "$IOSF"
+            for f in "$MACF"/*.h; do
+              b=${f##*/}
+              [ -f "$IOSF/$b" ] && continue
+              cp "$f" "$IOSF/$b" 2>/dev/null || sudo cp "$f" "$IOSF/$b"
+            done
           done
       - name: Camera provider, speaker driver, IPA installer and DNS bridge (iOS)
         run: |
