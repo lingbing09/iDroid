@@ -29,7 +29,11 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     env:
       # The library takes the metallibs committed in reims-vgpu's working copy, as a Linux host
@@ -168,7 +172,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.NAME }}
+          name: ${{ env.NAME }}-${{ matrix.os }}
           path: out/
           if-no-files-found: error
 
