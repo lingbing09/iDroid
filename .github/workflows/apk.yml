@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-15-intel]
+        os: [macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     env:
@@ -129,6 +129,17 @@ jobs:
 
       - name: ikernel
         run: scripts/build.sh
+      # AudioServerPlugIn.h lives in the iOS SDK only from 26 on; runners with an older
+      # iOS SDK borrow the same headers from the macOS SDK (identical plug-in API).
+      - name: AudioServerPlugIn headers for older iOS SDKs
+        run: |
+          MAC=$(xcrun --sdk macosx --show-sdk-path)
+          IOS=$(xcrun --sdk iphoneos --show-sdk-path)
+          F=System/Library/Frameworks/CoreAudio.framework/Headers
+          for h in AudioServerPlugIn.h AudioDriverPlugIn.h CATapDescription.h AudioHardwareTapping.h; do
+            [ -f "$IOS/$F/$h" ] && continue
+            cp "$MAC/$F/$h" "$IOS/$F/$h" 2>/dev/null || sudo cp "$MAC/$F/$h" "$IOS/$F/$h"
+          done
       - name: Camera provider, speaker driver, IPA installer and DNS bridge (iOS)
         run: |
           scripts/build-camera.sh
